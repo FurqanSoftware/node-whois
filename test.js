@@ -1,4 +1,6 @@
 import assert from "assert";
+import { execFile } from "child_process";
+import net from "net";
 import { lookup, exportedForTesting } from "./index.js";
 
 describe("#lookup()", () => {
@@ -325,5 +327,58 @@ describe("#extractReferralServer()", () => {
     assert.equal(server.host, "rwhois.psychz.net");
     assert.equal(server.port, 4321);
     done();
+  });
+});
+
+// Offline: Google Registry runs RDAP only, with no port 43 WHOIS server.
+describe("#lookup() of Google Registry TLDs", () => {
+  for (const tld of ["app", "dev", "foo", "meet", "soy", "みんな"]) {
+    it(`should report no known server for .${tld}`, (done) => {
+      lookup(`example.${tld}`, (err) => {
+        assert.equal(
+          err?.message,
+          "lookup: no whois server is known for this kind of object",
+        );
+        done();
+      });
+    });
+  }
+
+  describe("with an explicit server", () => {
+    let mock, server;
+
+    before((done) => {
+      mock = net.createServer((socket) => {
+        socket.once("data", (query) => socket.end(`Query: ${query}`));
+      });
+      mock.listen(0, "127.0.0.1", () => {
+        server = `127.0.0.1:${mock.address().port}`;
+        done();
+      });
+    });
+
+    after((done) => {
+      mock.close(done);
+    });
+
+    it("should still query it for .dev", (done) => {
+      lookup("example.dev", { server }, (err, data) => {
+        assert.ifError(err);
+        assert.equal(data, "Query: example.dev\r\n");
+        done();
+      });
+    });
+
+    it("should still query it for .dev from the CLI", (done) => {
+      execFile(
+        process.execPath,
+        ["bin.js", "-s", server, "example.dev"],
+        (err, stdout) => {
+          assert.ifError(err);
+          assert.ok(stdout.startsWith("Query: example.dev"));
+          done();
+        },
+      );
+    });
   });
 });
