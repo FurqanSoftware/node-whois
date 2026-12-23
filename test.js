@@ -1,4 +1,6 @@
 import assert from "assert";
+import { execFile } from "child_process";
+import net from "net";
 import { lookup, exportedForTesting } from "./index.js";
 
 describe("#lookup()", () => {
@@ -341,4 +343,42 @@ describe("#lookup() of Google Registry TLDs", () => {
       });
     });
   }
+
+  describe("with an explicit server", () => {
+    let mock, server;
+
+    before((done) => {
+      mock = net.createServer((socket) => {
+        socket.once("data", (query) => socket.end(`Query: ${query}`));
+      });
+      mock.listen(0, "127.0.0.1", () => {
+        server = `127.0.0.1:${mock.address().port}`;
+        done();
+      });
+    });
+
+    after((done) => {
+      mock.close(done);
+    });
+
+    it("should still query it for .dev", (done) => {
+      lookup("example.dev", { server }, (err, data) => {
+        assert.ifError(err);
+        assert.equal(data, "Query: example.dev\r\n");
+        done();
+      });
+    });
+
+    it("should still query it for .dev from the CLI", (done) => {
+      execFile(
+        process.execPath,
+        ["bin.js", "-s", server, "example.dev"],
+        (err, stdout) => {
+          assert.ifError(err);
+          assert.ok(stdout.startsWith("Query: example.dev"));
+          done();
+        },
+      );
+    });
+  });
 });
