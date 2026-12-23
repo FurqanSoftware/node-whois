@@ -327,3 +327,18 @@ describe("#extractReferralServer()", () => {
     done();
   });
 });
+
+// Offline: Google Registry runs RDAP only, with no port 43 WHOIS server.
+describe("#lookup() of Google Registry TLDs", () => {
+  for (const tld of ["app", "dev"]) {
+    it(`should report no known server for .${tld}`, (done) => {
+      lookup(`example.${tld}`, (err) => {
+        assert.equal(
+          err?.message,
+          "lookup: no whois server is known for this kind of object",
+        );
+        done();
+      });
+    });
+  }
+});
