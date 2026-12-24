@@ -166,7 +166,7 @@ const extractReferralServer = (data, currentServer) => {
   const value = (match[3] || "")
     .replace(/^[:\s]+/, "")
     .replace(/^https?[:\/]+/, "");
-  if (value === currentServer?.host) return null;
+  if (!value || value === currentServer?.host) return null;
   return parseServer(value);
 };
 

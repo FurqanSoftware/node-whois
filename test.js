@@ -346,4 +346,13 @@ describe("#extractReferralServer()", () => {
     }
     done();
   });
+
+  it("should ignore an empty value", (done) => {
+    const server = exportedForTesting.extractReferralServer(
+      "Registrar WHOIS Server: \r\n",
+      {},
+    );
+    assert.equal(server, null);
+    done();
+  });
 });
