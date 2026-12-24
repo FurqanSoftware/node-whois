@@ -159,13 +159,14 @@ const extractReferralServer = (data, currentServer) => {
   const match = data
     .replace(/\r/gm, "")
     .match(
-      /(ReferralServer|Registrar Whois|Whois Server|WHOIS Server|Registrar WHOIS Server|refer):[^\S\n]*((?:r?whois|https?):\/\/)?([0-9A-Za-z\.\-_]*(:\d+)?)/,
+      /(ReferralServer|Registrar Whois|Whois Server|WHOIS Server|Registrar WHOIS Server|refer):[^\S\n]*((?:r?whois|https?):\/\/)?([0-9A-Za-z\.\-_]*(:\d+)?)(\/\S)?/,
     );
-  if (!match) return null;
+  // A value with a path, like https://example.com/whois/, is a web page.
+  if (!match || match[5]) return null;
   const value = (match[3] || "")
     .replace(/^[:\s]+/, "")
     .replace(/^https?[:\/]+/, "");
-  if (value === currentServer?.host) return null;
+  if (!value || value === currentServer?.host) return null;
   return parseServer(value);
 };
 
