@@ -326,4 +326,24 @@ describe("#extractReferralServer()", () => {
     assert.equal(server.port, 4321);
     done();
   });
+
+  it("should ignore a web page address", (done) => {
+    const server = exportedForTesting.extractReferralServer(
+      "Registrar WHOIS Server: https://gcd.com/whois/\r\n",
+      {},
+    );
+    assert.equal(server, null);
+    done();
+  });
+
+  it("should parse host written as a URL", (done) => {
+    for (const value of ["http://whois.gandi.net", "http://whois.gandi.net/"]) {
+      const server = exportedForTesting.extractReferralServer(
+        `Registrar WHOIS Server: ${value}\r\n`,
+        {},
+      );
+      assert.equal(server.host, "whois.gandi.net");
+    }
+    done();
+  });
 });
